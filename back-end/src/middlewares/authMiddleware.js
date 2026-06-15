@@ -1,0 +1,28 @@
+const jwt = require('jsonwebtoken');
+
+function autenticar(req, res, next) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    return res.status(401).json({ erro: 'Token não fornecido.' });
+  }
+
+  const token = header.split(' ')[1];
+  try {
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    req.usuario = payload;
+    next();
+  } catch {
+    return res.status(401).json({ erro: 'Token inválido ou expirado.' });
+  }
+}
+
+function exigirTipo(...tipos) {
+  return (req, res, next) => {
+    if (!tipos.includes(req.usuario.tipo)) {
+      return res.status(403).json({ erro: 'Acesso não permitido para este perfil.' });
+    }
+    next();
+  };
+}
+
+module.exports = { autenticar, exigirTipo };
